@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package format="3">
+  <name>gimbal_bringup</name>
+  <version>0.1.0</version>
+  <description>Launch files and configuration for rk3566-gimbal.</description>
+  <maintainer email="rf.s.ca.us@gmail.com">rf_s</maintainer>
+  <license>GPL-2.0-only</license>
+
+  <exec_depend>launch</exec_depend>
+  <exec_depend>launch_ros</exec_depend>
+  <exec_depend>v4l2_camera</exec_depend>
+  <exec_depend>gimbal_driver</exec_depend>
+  <exec_depend>gimbal_tracker</exec_depend>
+  <exec_depend>gimbal_detectors</exec_depend>
+
+  <export>
+    <build_type>ament_python</build_type>
+  </export>
+</package>

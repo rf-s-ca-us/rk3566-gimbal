@@ -1,0 +1,20 @@
+gimbal_driver_node:
+  ros__parameters:
+    device_path: "/dev/gimbal"
+
+gimbal_tracker_node:
+  ros__parameters:
+    kp_pan: 12.0
+    kp_tilt: 10.0
+    kd_pan: 1.5
+    kd_tilt: 1.2
+    deadzone: 0.05
+    max_step_deg: 5.0
+    debounce_frames: 5
+
+detector_node:
+  ros__parameters:
+    image_topic: "/image_raw"
+    hsv_low: [5, 140, 120]
+    hsv_high: [22, 255, 255]
+    min_area: 600

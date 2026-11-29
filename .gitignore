@@ -1,0 +1,38 @@
+# Kernel & C build artifacts
+*.o
+*.ko
+*.mod
+*.mod.c
+*.mod.o
+*.cmd
+*.order
+*.symvers
+.tmp_versions/
+kernel/tools/gimbal-ctl
+
+# ROS 2 build artifacts
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# ML datasets & binary model weights
+ml/datasets/
+ml/runs/
+*.pt
+*.onnx
+*.rknn
+*.jpg
+*.jpeg
+*.png
+*.mp4
+
+# Editor / OS
+.DS_Store
+*.swp

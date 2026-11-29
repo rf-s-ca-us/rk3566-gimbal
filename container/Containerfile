@@ -1,0 +1,23 @@
+# arm64 ROS 2 Humble runtime container for LubanCat1-BTB (Yocto 6.1 + Podman 5.0.3)
+FROM arm64v8/ros:humble-ros-base
+
+ENV DEBIAN_FRONTEND=noninteractive
+
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    python3-colcon-common-extensions \
+    python3-numpy \
+    python3-opencv \
+    python3-pytest \
+    ros-humble-cv-bridge \
+    ros-humble-v4l2-camera \
+    v4l-utils \
+    && rm -rf /var/lib/apt/lists/*
+
+# Stage 3 hook: mount or COPY matching librknnrt.so 2.x + rknn-toolkit-lite2 wheel here.
+WORKDIR /ros2_ws
+COPY ros2_ws/src /ros2_ws/src
+
+RUN /bin/bash -c "source /opt/ros/humble/setup.bash && colcon build --symlink-install"
+
+ENTRYPOINT ["/bin/bash", "-c", "source /opt/ros/humble/setup.bash && source /ros2_ws/install/setup.bash && exec \"$@\"", "--"]
+CMD ["ros2", "launch", "gimbal_bringup", "track_color.launch.py"]
