@@ -6,14 +6,14 @@
 
 - **宿主机（Yocto 6.1.57 原生）**：仅承载硬件 PWM 设备树节点、`gimbal_pwm.ko`（`/dev/gimbal`，内核态硬限位）与阶段 1 静态 C 测试工具 `gimbal-ctl`，零侵入常驻 Hermes 飞书网关。
 - **Podman 容器（阶段 2~4）**：运行 `arm64` ROS 2 Humble + OpenCV + `librknnrt 2.x`，透传 `/dev/gimbal`、`/dev/video0`、`/dev/dri`。
-- **双仓分工**：本仓保存全部驱动源码、容器定义、ROS 2 功能包与 ML 脚本；`yocto-rk3566/meta-lubancat/` 仅保留最小 BSP 集成（DTS PWM 绑定 + `gimbal-pwm` 模块 recipe）。
+- **双仓分工（方案 1）**：`yocto-rk3566/meta-lubancat/` 作为内核驱动单一真源（DTS `J35` 引脚绑定 + `recipes-kernel/gimbal-pwm/`，公开 CI 免配 PAT 直接编译）；本私有仓保存共享 UAPI 头文件、原生 `gimbal-ctl`、容器定义、ROS 2 功能包与 ML 脚本。
 
 ## 目录布局
 
 ```text
 rk3566-gimbal/
 ├── kernel/
-│   ├── gimbal_pwm/           # Linux 6.1 platform + misc 字符设备驱动 (/dev/gimbal)
+│   ├── uapi/gimbal.h         # 与 meta-lubancat/recipes-kernel/gimbal-pwm 同步的 UAPI 契约
 │   └── tools/                # 阶段 1 无依赖原生 C CLI (gimbal-ctl)
 ├── container/                # arm64 ROS 2 Humble + RKNN Containerfile 与 podman 启动脚本
 ├── ros2_ws/src/

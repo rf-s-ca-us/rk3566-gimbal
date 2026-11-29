@@ -13,7 +13,7 @@
 #include <sys/ioctl.h>
 #include <unistd.h>
 
-#include "../gimbal_pwm/uapi/gimbal.h"
+#include "../uapi/gimbal.h"
 
 static void usage(const char *prog)
 {

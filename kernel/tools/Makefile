@@ -4,7 +4,7 @@ LDFLAGS ?=
 
 all: gimbal-ctl
 
-gimbal-ctl: gimbal_ctl.c ../gimbal_pwm/uapi/gimbal.h
+gimbal-ctl: gimbal_ctl.c ../uapi/gimbal.h
 	$(CC) $(CFLAGS) -o $@ gimbal_ctl.c $(LDFLAGS)
 
 clean:
