@@ -16,12 +16,14 @@ def generate_launch_description():
 
     return LaunchDescription([
         Node(
-            package="v4l2_camera",
-            executable="v4l2_camera_node",
+            package="gimbal_detectors",
+            executable="uvc_camera",
             name="camera_node",
             parameters=[{
                 "video_device": "/dev/video0",
-                "image_size": [640, 480],
+                "width": 640,
+                "height": 480,
+                "fps": 30.0,
             }],
         ),
         Node(

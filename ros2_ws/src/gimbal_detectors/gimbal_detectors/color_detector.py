@@ -3,10 +3,10 @@
 import cv2
 import numpy as np
 import rclpy
-from cv_bridge import CvBridge
 from rclpy.node import Node
 from sensor_msgs.msg import Image
 
+from gimbal_detectors.image_codec import imgmsg_to_bgr8
 from gimbal_interfaces.msg import Target
 
 
@@ -18,14 +18,13 @@ class ColorDetectorNode(Node):
         self.declare_parameter("hsv_high", [22, 255, 255])
         self.declare_parameter("min_area", 600)
 
-        self._bridge = CvBridge()
         self._pub = self.create_publisher(Target, "/gimbal/target", 10)
         topic = self.get_parameter("image_topic").value
         self._sub = self.create_subscription(Image, topic, self._on_image, 5)
         self.get_logger().info(f"Stage 2 color detector listening on {topic}")
 
     def _on_image(self, msg: Image) -> None:
-        frame = self._bridge.imgmsg_to_cv2(msg, desired_encoding="bgr8")
+        frame = imgmsg_to_bgr8(msg)
         h, w = frame.shape[:2]
         hsv = cv2.cvtColor(frame, cv2.COLOR_BGR2HSV)
 

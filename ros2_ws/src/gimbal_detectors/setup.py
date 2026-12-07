@@ -19,6 +19,7 @@ setup(
     entry_points={
         "console_scripts": [
             "color_detector = gimbal_detectors.color_detector:main",
+            "uvc_camera = gimbal_detectors.uvc_camera_node:main",
         ],
     },
 )
