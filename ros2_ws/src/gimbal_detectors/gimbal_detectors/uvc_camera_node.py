@@ -1,5 +1,7 @@
 """Lightweight V4L2 UVC camera publisher using opencv-python-headless."""
 
+import array
+
 import cv2
 import rclpy
 from rclpy.node import Node
@@ -48,7 +50,8 @@ class UvcCameraNode(Node):
         msg.encoding = "bgr8"
         msg.is_bigendian = 0
         msg.step = int(frame.strides[0])
-        msg.data = frame.tobytes()
+        # Passing array('B') hits rosidl's fast-path (~2.7 ms vs ~617 ms for raw bytes on ARM64).
+        msg.data = array.array("B", frame.tobytes())
         self._pub.publish(msg)
 
     def destroy_node(self) -> bool:

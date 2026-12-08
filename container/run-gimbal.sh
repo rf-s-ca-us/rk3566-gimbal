@@ -5,12 +5,40 @@ IMAGE="${GIMBAL_IMAGE:-localhost/rk3566-gimbal:humble}"
 LAUNCH_FILE="${1:-track_color.launch.py}"
 shift || true
 
+detect_uvc_device() {
+  local v dev
+  for v in /sys/class/video4linux/video*; do
+    [ -e "$v" ] || continue
+    if [ -f "$v/device/uevent" ] \
+      && grep -qx "DRIVER=uvcvideo" "$v/device/uevent" \
+      && [ -f "$v/index" ] \
+      && [ "$(cat "$v/index")" = "0" ]; then
+      dev="/dev/$(basename "$v")"
+      if [ -e "$dev" ]; then
+        printf '%s\n' "$dev"
+        return 0
+      fi
+    fi
+  done
+  return 1
+}
+
+VIDEO_DEVICE="${VIDEO_DEVICE:-$(detect_uvc_device || echo /dev/video0)}"
+
 DEV_ARGS=()
-for dev in /dev/gimbal /dev/video0 /dev/dri; do
+for dev in /dev/gimbal /dev/dri; do
   if [ -e "$dev" ]; then
     DEV_ARGS+=(--device "$dev")
   fi
 done
+
+if [ -e "$VIDEO_DEVICE" ]; then
+  # RK3566 built-in CIF/RKISP nodes occupy /dev/video0..17; map the detected UVC
+  # capture node to /dev/video0 inside the container so launch defaults match.
+  DEV_ARGS+=(--device "${VIDEO_DEVICE}:/dev/video0")
+else
+  echo "warn: UVC camera device ${VIDEO_DEVICE} not found on host" >&2
+fi
 
 if [ ! -e /dev/gimbal ]; then
   echo "warn: /dev/gimbal not found on host (is gimbal_pwm.ko loaded?)" >&2

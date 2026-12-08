@@ -10,7 +10,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     python3-pytest \
     v4l-utils \
     && rm -rf /var/lib/apt/lists/* \
-    && pip3 install --no-cache-dir --no-deps opencv-python-headless==4.9.0.80
+    && pip3 install --no-cache-dir --no-deps --retries 5 --timeout 120 opencv-python-headless==4.9.0.80
 
 # Stage 3 hook: mount or COPY matching librknnrt.so 2.x + rknn-toolkit-lite2 wheel here.
 WORKDIR /ros2_ws
