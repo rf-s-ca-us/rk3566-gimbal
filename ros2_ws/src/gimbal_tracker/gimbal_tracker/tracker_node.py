@@ -4,10 +4,12 @@ import time
 
 import rclpy
 from rclpy.node import Node
-from std_srvs.srv import Trigger
+from rclpy.qos import DurabilityPolicy, QoSProfile
+from std_msgs.msg import Bool, Empty
+from std_srvs.srv import SetBool, Trigger
 
 from gimbal_interfaces.msg import GimbalAngle, Target
-from gimbal_tracker.controller import ControllerConfig, GimbalPDController
+from gimbal_tracker.controller import ControllerConfig, GimbalPDController, TrackerState
 
 
 class GimbalTrackerNode(Node):
@@ -33,9 +35,39 @@ class GimbalTrackerNode(Node):
         self._ctrl = GimbalPDController(config=cfg, debounce_frames=debounce)
         self._last_ts = time.monotonic()
 
+        latched_qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL)
         self._pub = self.create_publisher(GimbalAngle, "/gimbal/cmd_angle", 10)
+        self._state_pub = self.create_publisher(
+            Bool, "/gimbal/tracking_enabled", latched_qos
+        )
         self._sub = self.create_subscription(Target, "/gimbal/target", self._on_target, 10)
+        self._centered_sub = self.create_subscription(
+            Empty, "/gimbal/centered", self._on_centered, 10
+        )
         self._center_cli = self.create_client(Trigger, "/gimbal/center")
+        self._set_tracking_srv = self.create_service(
+            SetBool, "/gimbal/set_tracking", self._on_set_tracking
+        )
+        self._last_published_tracking = None
+        self._publish_tracking_state(force=True)
+
+    def _publish_tracking_state(self, force: bool = False) -> None:
+        enabled = self._ctrl.fsm.state == TrackerState.TRACKING
+        if force or enabled != self._last_published_tracking:
+            self._state_pub.publish(Bool(data=enabled))
+            self._last_published_tracking = enabled
+
+    def _on_set_tracking(
+        self, req: SetBool.Request, resp: SetBool.Response
+    ) -> SetBool.Response:
+        state = self._ctrl.set_tracking_enabled(bool(req.data))
+        self._publish_tracking_state(force=True)
+        resp.success = True
+        resp.message = f"Tracking state: {state.value}"
+        return resp
+
+    def _on_centered(self, _msg: Empty) -> None:
+        self._ctrl.center()
 
     def _on_target(self, msg: Target) -> None:
         now = time.monotonic()
@@ -49,6 +81,7 @@ class GimbalTrackerNode(Node):
             label=msg.label,
             dt=dt,
         )
+        self._publish_tracking_state()
 
         if res.center_requested and self._center_cli.service_is_ready():
             self._center_cli.call_async(Trigger.Request())

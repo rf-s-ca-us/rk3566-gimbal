@@ -12,6 +12,7 @@
   <exec_depend>gimbal_driver</exec_depend>
   <exec_depend>gimbal_tracker</exec_depend>
   <exec_depend>gimbal_detectors</exec_depend>
+  <exec_depend>gimbal_display</exec_depend>
 
   <export>
     <build_type>ament_python</build_type>

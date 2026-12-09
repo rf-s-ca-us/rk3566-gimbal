@@ -56,6 +56,14 @@ class GestureStateMachine:
         self._streak = 0
         self._peace_latched = False
 
+    def set_state(self, state: TrackerState) -> TrackerState:
+        """Force tracker state transition and clear any pending gesture streak."""
+        self.state = state
+        self._pending_label = None
+        self._streak = 0
+        self._peace_latched = False
+        return self.state
+
     def observe(self, valid: bool, label: str) -> Tuple[TrackerState, bool, bool]:
         """Return (state, center_requested, capture_triggered)."""
         if not valid or label not in ("thumb_up", "palm", "peace"):
@@ -114,6 +122,14 @@ class GimbalPDController:
         self._prev_cx = None
         self._prev_cy = None
         return self.pan_deg, self.tilt_deg
+
+    def set_tracking_enabled(self, enabled: bool) -> TrackerState:
+        """Explicitly enable or pause closed-loop visual tracking."""
+        target = TrackerState.TRACKING if enabled else TrackerState.PAUSED
+        self.fsm.set_state(target)
+        self._prev_cx = None
+        self._prev_cy = None
+        return target
 
     def update(
         self,

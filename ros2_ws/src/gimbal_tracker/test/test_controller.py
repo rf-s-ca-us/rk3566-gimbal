@@ -90,3 +90,23 @@ def test_gesture_peace_triggers_capture_once_per_hold():
         res = ctrl.update(valid=True, cx=0.0, cy=0.0, label="peace")
         triggers.append(res.capture_triggered)
     assert triggers == [False, False, False, False, True, False, False]
+
+
+def test_explicit_set_tracking_enabled_pauses_and_resumes():
+    ctrl = GimbalPDController(ControllerConfig(kp_pan=10.0, max_step_deg=5.0))
+    res = ctrl.update(valid=True, cx=0.5, cy=0.0, label="color")
+    assert res.moved is True
+    held_pan = res.pan_deg
+
+    state = ctrl.set_tracking_enabled(False)
+    assert state == TrackerState.PAUSED
+    res_paused = ctrl.update(valid=True, cx=0.8, cy=0.4, label="color")
+    assert res_paused.moved is False
+    assert res_paused.state == TrackerState.PAUSED
+    assert math.isclose(res_paused.pan_deg, held_pan)
+
+    state = ctrl.set_tracking_enabled(True)
+    assert state == TrackerState.TRACKING
+    res_resumed = ctrl.update(valid=True, cx=-0.5, cy=0.0, label="color")
+    assert res_resumed.moved is True
+    assert res_resumed.state == TrackerState.TRACKING

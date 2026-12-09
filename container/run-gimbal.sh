@@ -23,14 +23,47 @@ detect_uvc_device() {
   return 1
 }
 
+detect_touch_device() {
+  local e name dev
+  for e in /sys/class/input/event*; do
+    [ -e "$e" ] || continue
+    name=""
+    if [ -f "$e/device/name" ]; then
+      name=$(tr '[:upper:]' '[:lower:]' < "$e/device/name")
+    elif [ -f "$e/name" ]; then
+      name=$(tr '[:upper:]' '[:lower:]' < "$e/name")
+    fi
+    case "$name" in
+      *goodix*|*gt911*|*gt9xx*|*touchscreen*)
+        dev="/dev/input/$(basename "$e")"
+        if [ -e "$dev" ]; then
+          printf '%s\n' "$dev"
+          return 0
+        fi
+        ;;
+    esac
+  done
+  return 1
+}
+
 VIDEO_DEVICE="${VIDEO_DEVICE:-$(detect_uvc_device || echo /dev/video0)}"
+TOUCH_DEVICE="${TOUCH_DEVICE:-$(detect_touch_device || true)}"
 
 DEV_ARGS=()
-for dev in /dev/gimbal /dev/dri; do
+for dev in /dev/gimbal /dev/dri /dev/fb0; do
   if [ -e "$dev" ]; then
     DEV_ARGS+=(--device "$dev")
   fi
 done
+
+if [ -n "$TOUCH_DEVICE" ] && [ -e "$TOUCH_DEVICE" ]; then
+  DEV_ARGS+=(--device "$TOUCH_DEVICE" -e "TOUCH_DEVICE=$TOUCH_DEVICE")
+fi
+
+if [ -d /var/lib/containers/persistent/rk3566-gimbal ]; then
+  mkdir -p /var/lib/containers/persistent/rk3566-gimbal/snapshots
+  DEV_ARGS+=(-v /var/lib/containers/persistent/rk3566-gimbal/snapshots:/tmp/gimbal_snapshots)
+fi
 
 if [ -e "$VIDEO_DEVICE" ]; then
   # RK3566 built-in CIF/RKISP nodes occupy /dev/video0..17; map the detected UVC
