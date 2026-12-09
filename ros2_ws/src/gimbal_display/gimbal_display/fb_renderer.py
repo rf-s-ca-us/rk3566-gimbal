@@ -8,6 +8,11 @@ from typing import Callable, Optional, Tuple
 
 import numpy as np
 
+try:
+    import cv2 as _cv2
+except ImportError:  # pragma: no cover - optional fallback for pure-numpy envs
+    _cv2 = None
+
 FBIOGET_VSCREENINFO = 0x4600
 FBIOGET_FSCREENINFO = 0x4602
 
@@ -35,6 +40,7 @@ def bgr_to_fb_bytes(
     bgr: np.ndarray,
     bpp: int,
     red_offset: int = 16,
+    scratch: Optional[np.ndarray] = None,
 ) -> np.ndarray:
     """Convert an HxWx3 uint8 BGR image into an Hx(W*bytes_per_pixel) uint8 buffer."""
     if bgr.ndim != 3 or bgr.shape[2] != 3:
@@ -42,14 +48,21 @@ def bgr_to_fb_bytes(
 
     h, w, _ = bgr.shape
     if bpp == 32:
-        out = np.empty((h, w, 4), dtype=np.uint8)
-        if red_offset == 16:
-            out[:, :, :3] = bgr
+        if scratch is not None and scratch.shape == (h, w, 4) and scratch.dtype == np.uint8:
+            out = scratch
         else:
-            out[:, :, 0] = bgr[:, :, 2]
-            out[:, :, 1] = bgr[:, :, 1]
-            out[:, :, 2] = bgr[:, :, 0]
-        out[:, :, 3] = 255
+            out = np.empty((h, w, 4), dtype=np.uint8)
+        if _cv2 is not None:
+            code = _cv2.COLOR_BGR2BGRA if red_offset == 16 else _cv2.COLOR_BGR2RGBA
+            _cv2.cvtColor(bgr, code, dst=out)
+        else:
+            if red_offset == 16:
+                out[:, :, :3] = bgr
+            else:
+                out[:, :, 0] = bgr[:, :, 2]
+                out[:, :, 1] = bgr[:, :, 1]
+                out[:, :, 2] = bgr[:, :, 0]
+            out[:, :, 3] = 255
         return out.reshape(h, w * 4)
 
     if bpp == 24:
@@ -87,6 +100,7 @@ class FramebufferRenderer:
         self.red_offset = 16
         self.line_length = 0
         self.frames_written = 0
+        self._scratch32: Optional[np.ndarray] = None
 
         self._open()
 
@@ -116,6 +130,8 @@ class FramebufferRenderer:
             self._mm = mmap.mmap(
                 self._fd, map_size, mmap.MAP_SHARED, mmap.PROT_WRITE | mmap.PROT_READ
             )
+            if self.bpp == 32:
+                self._scratch32 = np.empty((self.height, self.width, 4), dtype=np.uint8)
             self.available = True
         except (OSError, ValueError) as exc:
             self._warn(f"Framebuffer {self.device_path} unavailable ({exc}); HUD degraded to headless")
@@ -128,13 +144,20 @@ class FramebufferRenderer:
 
         frame = canvas_bgr
         if frame.shape[1] != self.width or frame.shape[0] != self.height:
-            import cv2
+            if _cv2 is None:
+                import cv2 as _local_cv2
 
-            frame = cv2.resize(
-                frame, (self.width, self.height), interpolation=cv2.INTER_LINEAR
-            )
+                frame = _local_cv2.resize(
+                    frame, (self.width, self.height), interpolation=_local_cv2.INTER_LINEAR
+                )
+            else:
+                frame = _cv2.resize(
+                    frame, (self.width, self.height), interpolation=_cv2.INTER_LINEAR
+                )
 
-        encoded = bgr_to_fb_bytes(frame, self.bpp, self.red_offset)
+        encoded = bgr_to_fb_bytes(
+            frame, self.bpp, self.red_offset, scratch=self._scratch32
+        )
         row_bytes = min(encoded.shape[1], self.line_length)
         view = np.frombuffer(
             self._mm, dtype=np.uint8, count=self.height * self.line_length

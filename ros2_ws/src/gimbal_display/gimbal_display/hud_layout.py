@@ -286,7 +286,8 @@ def render_hud(
 ) -> np.ndarray:
     """Render a complete 1024x600 BGR HUD frame with telemetry and touch buttons."""
     cur_ts = time.monotonic() if now is None else now
-    canvas = np.full((SCREEN_H, SCREEN_W, 3), _BG, dtype=np.uint8)
+    canvas = np.empty((SCREEN_H, SCREEN_W, 3), dtype=np.uint8)
+    cv2.rectangle(canvas, (SIDEBAR_X, 0), (SCREEN_W, SCREEN_H), _BG, -1)
     _render_video_region(canvas, frame_bgr, state)
 
     cv2.line(canvas, (SIDEBAR_X, 0), (SIDEBAR_X, SCREEN_H), _BORDER, 2)
