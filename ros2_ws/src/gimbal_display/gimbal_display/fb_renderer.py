@@ -14,7 +14,14 @@ except ImportError:  # pragma: no cover - optional fallback for pure-numpy envs
     _cv2 = None
 
 FBIOGET_VSCREENINFO = 0x4600
+FBIOPUT_VSCREENINFO = 0x4601
 FBIOGET_FSCREENINFO = 0x4602
+FBIOBLANK = 0x4611
+
+FB_ACTIVATE_FORCE = 128
+FB_BLANK_UNBLANK = 0
+_VAR_ACTIVATE_OFFSET = 84
+_UINT32_STRUCT = struct.Struct("<I")
 
 _VAR_HEADER_STRUCT = struct.Struct("<8I")
 _BITFIELD_STRUCT = struct.Struct("<3I")
@@ -108,6 +115,18 @@ class FramebufferRenderer:
         if self._logger is not None:
             self._logger.warn(msg)
 
+    def _activate_display(self, vbuf: bytearray) -> None:
+        """Ask DRM fbdev helper to take over scanout from the boot logo."""
+        try:
+            activate = _UINT32_STRUCT.unpack_from(vbuf, _VAR_ACTIVATE_OFFSET)[0]
+            _UINT32_STRUCT.pack_into(
+                vbuf, _VAR_ACTIVATE_OFFSET, activate | FB_ACTIVATE_FORCE
+            )
+            self._ioctl(self._fd, FBIOPUT_VSCREENINFO, vbuf, True)
+            self._ioctl(self._fd, FBIOBLANK, FB_BLANK_UNBLANK)
+        except OSError as exc:
+            self._warn(f"Framebuffer {self.device_path} activation ioctl failed ({exc})")
+
     def _open(self) -> None:
         if not self.device_path:
             self._warn("Framebuffer path is empty; display output disabled")
@@ -115,6 +134,9 @@ class FramebufferRenderer:
         try:
             self._fd = os.open(self.device_path, os.O_RDWR)
             vbuf = bytearray(256)
+            self._ioctl(self._fd, FBIOGET_VSCREENINFO, vbuf, True)
+            self._activate_display(vbuf)
+
             fbuf = bytearray(128)
             self._ioctl(self._fd, FBIOGET_VSCREENINFO, vbuf, True)
             self._ioctl(self._fd, FBIOGET_FSCREENINFO, fbuf, True)

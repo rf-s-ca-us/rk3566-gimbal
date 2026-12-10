@@ -146,15 +146,26 @@ def test_bgr_to_fb_bytes_and_renderer_missing_and_mock_fb():
 
         import struct
 
+        calls = []
+
         def fake_ioctl(_fd, req, arg, _mut=True):
             if req == 0x4600:
                 struct.pack_into("<8I", arg, 0, w, h, w, h, 0, 0, 32, 0)
                 struct.pack_into("<3I", arg, 32, 16, 8, 0)
+                calls.append(("GET_VAR", None))
+            elif req == 0x4601:
+                act = struct.unpack_from("<I", arg, 84)[0]
+                calls.append(("PUT_VAR", act))
+            elif req == 0x4611:
+                calls.append(("BLANK", arg))
             elif req == 0x4602:
                 struct.pack_into("<16sQIIIIHHH2xI", arg, 0, b"mockfb", 0, h * stride, 0, 0, 0, 0, 0, 0, stride)
+                calls.append(("GET_FIX", None))
 
         with FramebufferRenderer(nf.name, ioctl_fn=fake_ioctl) as fb:
             assert fb.available is True
+            assert ("PUT_VAR", 128) in calls
+            assert ("BLANK", 0) in calls
             img = np.full((h, w, 3), (12, 34, 56), dtype=np.uint8)
             assert fb.blit(img) is True
             assert fb.frames_written == 1
