@@ -1,6 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+AUTOSTART=0
+if [ "${1:-}" = "--autostart" ]; then
+  AUTOSTART=1
+  shift
+fi
+
 IMAGE="${GIMBAL_IMAGE:-localhost/rk3566-gimbal:humble}"
 LAUNCH_FILE="${1:-track_color.launch.py}"
 shift || true
@@ -75,6 +81,16 @@ fi
 
 if [ ! -e /dev/gimbal ]; then
   echo "warn: /dev/gimbal not found on host (is gimbal_pwm.ko loaded?)" >&2
+fi
+
+if [ "$AUTOSTART" -eq 1 ]; then
+  podman rm -f rk3566-gimbal >/dev/null 2>&1 || true
+  exec podman run -d --restart=always \
+    --name rk3566-gimbal \
+    --network=host \
+    "${DEV_ARGS[@]}" \
+    "$IMAGE" \
+    ros2 launch gimbal_bringup "$LAUNCH_FILE" "$@"
 fi
 
 exec podman run --rm -it \
