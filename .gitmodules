@@ -1,0 +1,3 @@
+[submodule "docs"]
+	path = docs
+	url = git@github.com:rf-s-ca-us/rk3566-gimbal-docs.git
