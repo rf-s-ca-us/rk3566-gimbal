@@ -42,3 +42,9 @@ make -C kernel/tools
 # 2. 运行阶段 2 控制逻辑与协议 host 单元测试
 pytest -q ros2_ws/src/gimbal_tracker/test ros2_ws/src/gimbal_driver/test
 ```
+
+## 开机管理
+
+把 `container/gimbal.container` 放到 `/etc/containers/systemd/` 并执行 `systemctl daemon-reload` 之后，`gimbal.service` 会随开机启动。这个生成的服务不能用 `systemctl enable`。切换前要先删掉旧的 `rk3566-gimbal` 容器，否则新旧启动方式会抢同一个容器名。`container/install-quadlet.sh` 只安装描述文件和 udev 规则。`container/run-gimbal.sh` 仍用于手动调试。
+
+相机在服务运行期间拔掉再插上时，容器仍使用启动时的设备。这时需要 `systemctl restart gimbal`。

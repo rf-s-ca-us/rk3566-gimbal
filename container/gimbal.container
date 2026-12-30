@@ -1,0 +1,19 @@
+[Container]
+Image=localhost/rk3566-gimbal:humble
+ContainerName=rk3566-gimbal
+Network=host
+AddDevice=/dev/gimbal
+AddDevice=/dev/dri
+AddDevice=/dev/fb0
+AddDevice=/dev/input
+AddDevice=/dev/gimbal-camera:/dev/video0
+Volume=/var/lib/containers/persistent/rk3566-gimbal/snapshots:/tmp/gimbal_snapshots
+Exec=ros2 launch gimbal_bringup track_color.launch.py
+
+[Service]
+Slice=lubancat-workload.slice
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
